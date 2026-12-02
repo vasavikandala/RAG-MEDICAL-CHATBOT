@@ -39,28 +39,24 @@ pipeline {
             }
         }   
 
-        // stage('Deploy to AWS App Runner') {
-        //     steps {
-        //         script {
-        //             withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-token']]) {
-        //                 def accountId    = sh(script: "aws sts get-caller-identity --query Account --output text", returnStdout: true).trim()
-        //                 def ecrUrl       = "${accountId}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
-        //                 def imageFullTag = "${ecrUrl}/${env.ECR_REPO}:${env.IMAGE_TAG}"
+        stage('Deploy to AWS App Runner') {
+            steps {
+                withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-token']]) {
+                    cript {
+                        def accountId = sh(script: "aws sts get-caller-identity --query Account --output text", returnStdout: true).trim()
+                        def ecrUrl = "${accountId}.dkr.ecr.${env.AWS_REGION}.amazonaws.com/${env.ECR_REPO}"
+                        def imageFullTag = "${ecrUrl}:${IMAGE_TAG}"
 
-        //                 echo "Triggering deployment to AWS App Runner..."
+                        echo "Triggering deployment to AWS App Runner..."
 
-        //                 sh """
-        //                     SERVICE_ARN=\$(aws apprunner list-services --region ${env.AWS_REGION} --query "ServiceSummaryList[?ServiceName=='${env.SERVICE_NAME}'].ServiceArn" --output text)
-        //                     if [ -n "\$SERVICE_ARN" ]; then
-        //                         aws apprunner update-service --region ${env.AWS_REGION} --service-arn "\$SERVICE_ARN" \
-        //                             --source-configuration "ImageRepository={ImageIdentifier=${imageFullTag},ImageRepositoryType=ECR,ImageConfiguration={Port=5000}}"
-        //                     else
-        //                         echo "App Runner service ${env.SERVICE_NAME} not found. Create it first in AWS Console."
-        //                     fi
-        //                 """
-        //             }
-        //         }
-        //     }
-        // }
+                        sh """
+                        SERVICE_ARN=\$(aws apprunner list-services --query "ServiceSummaryList[?ServiceName=='${env.APP_RUNNER_SERVICE_NAME}'].ServiceArn | [0]" --output text)
+                        echo "Found App Runner Service ARN: \$SERVICE_ARN"
+                        aws apprunner start-deployment --service-arn "\$SERVICE_ARN" --region "${env.AWS_REGION}"
+                        """
+                    }
+                }
+            }
+        }
     }
 }
