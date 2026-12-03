@@ -39,20 +39,18 @@ pipeline {
             }
         }   
 
-        stage('Deploy to AWS App Runner') {
+        stage('Deploy to AWS ECS') {
             steps {
                 withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-token']]) {
                     script {
-                        def accountId = sh(script: "aws sts get-caller-identity --query Account --output text", returnStdout: true).trim()
-                        def ecrUrl = "${accountId}.dkr.ecr.${env.AWS_REGION}.amazonaws.com/${env.ECR_REPO}"
-                        def imageFullTag = "${ecrUrl}:${IMAGE_TAG}"
-
-                        echo "Triggering deployment to AWS App Runner..."
+                        echo "Triggering deployment to AWS ECS..."
 
                         sh """
-                        SERVICE_ARN=\$(aws apprunner list-services --query "ServiceSummaryList[?ServiceName=='${env.APP_RUNNER_SERVICE_NAME}'].ServiceArn | [0]" --output text)
-                        echo "Found App Runner Service ARN: \$SERVICE_ARN"
-                        aws apprunner start-deployment --service-arn "\$SERVICE_ARN" --region "${env.AWS_REGION}"
+                        aws ecs update-service \
+                          --cluster default \
+                          --service llmops-medical-service \
+                          --force-new-deployment \
+                          --region ${env.AWS_REGION}
                         """
                     }
                 }
