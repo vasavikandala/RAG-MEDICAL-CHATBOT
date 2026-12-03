@@ -22,7 +22,15 @@ def load_vector_store():
             "/app/app/vectorstore/db_faiss",
         ]
 
-        faiss_path = next((p for p in candidate_paths if os.path.exists(p)), None)
+        faiss_path = next(
+            (
+                p for p in candidate_paths
+                if os.path.exists(p)
+                and os.path.exists(os.path.join(p, "index.faiss"))
+                and os.path.exists(os.path.join(p, "index.pkl"))
+            ),
+            None,
+        )
 
         if faiss_path:
             logger.info(f"Loading existing vectorstore from {faiss_path}...")
@@ -31,14 +39,14 @@ def load_vector_store():
                 embedding_model,
                 allow_dangerous_deserialization=True,
             )
-        else:
-            logger.warning(f"No vector store found. Checked paths: {candidate_paths}")
-            return None
+
+        logger.warning(f"Valid FAISS files not found in any candidate path: {candidate_paths}")
+        return None
 
     except Exception as e:
         error_message = CustomException("Failed to load vectorstore", e)
         logger.error(str(error_message))
-        return None
+        raise error_message
 
 #Creating new vectorstore function
 def save_vector_store(text_chunks):
