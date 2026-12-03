@@ -33,7 +33,7 @@ pipeline {
                         trivy image --severity HIGH,CRITICAL --format json -o trivy-report.json --input image.tar
                         rm -f image.tar
                         docker tag ${env.ECR_REPO}:${IMAGE_TAG} ${imageFullTag}
-                        docker push ${imageFullTag}
+                        docker push --max-concurrent-uploads 2 ${imageFullTag}
                         """
                     }
                 }
