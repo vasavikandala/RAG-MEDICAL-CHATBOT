@@ -44,14 +44,17 @@ pipeline {
             steps {
                 withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-token']]) {
                     script {
+                        def accountId = sh(script: "aws sts get-caller-identity --query Account --output text", returnStdout: true).trim()
+                        def ecrUrl = "${accountId}.dkr.ecr.${env.AWS_REGION}.amazonaws.com/${env.ECR_REPO}"
+                        def imageFullTag = "${ecrUrl}:${IMAGE_TAG}"
+
                         echo "Triggering deployment to AWS ECS..."
 
                         sh """
-                        aws ecs update-service \
-                          --cluster default \
-                          --service llmops-medical-service \
-                          --force-new-deployment \
-                          --region ${env.AWS_REGION}
+                        SERVICE_ARN=\$(aws ecs list-services --cluster default --region ${AWS_REGION} --query "serviceArns[?contains(@, '${SERVICE_NAME}')]|[0]" --output text)
+                        echo "Found ECS Service ARN: \$SERVICE_ARN"
+
+                        aws ecs update-service --cluster default --service \$SERVICE_ARN --force-new-deployment --region ${AWS_REGION}
                         """
                     }
                 }
